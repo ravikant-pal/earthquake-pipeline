@@ -1,0 +1,106 @@
+# Shared Airflow config — all Airflow services inherit from this
+x-airflow-common: &airflow-common
+  image: apache/airflow:2.9.1
+  env_file:
+    - .env
+  environment: &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://postgres:postgres@postgres:5432/airflow
+    AIRFLOW__CORE__FERNET_KEY: 'dGhpcyBpcyBhIDMyIGJ5dGUgZmVybmV0IGtleSEhISE='
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__WEBSERVER__EXPOSE_CONFIG: 'true'
+    _PIP_ADDITIONAL_REQUIREMENTS: 'psycopg2-binary requests'
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./logs:/opt/airflow/logs
+    - ./scripts:/opt/airflow/scripts
+    - ./sql:/opt/airflow/sql
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: airflow
+    volumes:
+    - postgres_data:/var/lib/postgresql/data
+    - ./sql/init.sh:/docker-entrypoint-initdb.d/init.sh
+    - ./sql/create_raw.sql:/sql/create_raw.sql
+    - ./sql/create_analytical.sql:/sql/create_analytical.sql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d airflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate
+        airflow users create \
+          --username admin \
+          --password admin \
+          --firstname Admin \
+          --lastname User \
+          --role Admin \
+          --email admin@local.dev
+        echo "Airflow init complete"
+    restart: "no"
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    restart: unless-stopped
+
+  airflow-webserver:
+    <<: *airflow-common
+    command: webserver
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+ # ── Viz server ───────────────────────────────────────────────────────────
+  # Flask app that serves a live Leaflet heatmap at http://localhost:8050
+  # Reads directly from Postgres — no export step needed.
+  vizserver:
+    image: python:3.11-slim
+    working_dir: /app
+    command: >
+      bash -c "pip install flask psycopg2-binary -q &&
+               python /app/app.py"
+    volumes:
+      - ./viz:/app
+      - ./scripts:/scripts
+    ports:
+      - "8050:8050"
+    environment:
+      EARTHQUAKE_DB_HOST: postgres
+      EARTHQUAKE_DB_PORT: 5432
+      EARTHQUAKE_DB_NAME: earthquakes
+      EARTHQUAKE_DB_USER: postgres
+      EARTHQUAKE_DB_PASSWORD: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

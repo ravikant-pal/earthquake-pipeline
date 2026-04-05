@@ -1,0 +1,4 @@
+# Used by local development / scripts outside Docker.
+# The Docker containers install these via _PIP_ADDITIONAL_REQUIREMENTS in docker-compose.yml.
+psycopg2-binary==2.9.9
+requests==2.31.0

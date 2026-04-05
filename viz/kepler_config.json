@@ -1,0 +1,98 @@
+{
+  "_readme": "Kepler.gl saved map config. Load your GeoJSON file first, then File → Export Map → paste this config, OR use the Kepler embed API. See README for instructions.",
+  "version": "v1",
+  "config": {
+    "visState": {
+      "layers": [
+        {
+          "id": "earthquake-heatmap",
+          "type": "heatmap",
+          "config": {
+            "dataId": "earthquakes",
+            "label": "Earthquake heatmap",
+            "color": [255, 153, 31],
+            "columns": {
+              "lat": "latitude",
+              "lng": "longitude"
+            },
+            "isVisible": true,
+            "visConfig": {
+              "opacity": 0.8,
+              "colorRange": {
+                "name": "Global Warming",
+                "type": "sequential",
+                "category": "Uber",
+                "colors": [
+                  "#5A1846", "#900C3F", "#C70039",
+                  "#E3611C", "#F1920E", "#FFC300"
+                ]
+              },
+              "radius": 20,
+              "intensity": 1,
+              "threshold": 0.15,
+              "weightField": "magnitude"
+            }
+          }
+        },
+        {
+          "id": "earthquake-points",
+          "type": "point",
+          "config": {
+            "dataId": "earthquakes",
+            "label": "Individual events",
+            "color": [255, 203, 153],
+            "columns": {
+              "lat": "latitude",
+              "lng": "longitude",
+              "altitude": null
+            },
+            "isVisible": false,
+            "visConfig": {
+              "radius": 4,
+              "opacity": 0.6,
+              "outline": false,
+              "colorField": {
+                "name": "magnitude",
+                "type": "real"
+              },
+              "colorScale": "quantile",
+              "colorRange": {
+                "name": "Global Warming",
+                "type": "sequential",
+                "category": "Uber",
+                "colors": [
+                  "#5A1846", "#900C3F", "#C70039",
+                  "#E3611C", "#F1920E", "#FFC300"
+                ]
+              },
+              "sizeField": {
+                "name": "magnitude",
+                "type": "real"
+              },
+              "radiusRange": [2, 20]
+            }
+          }
+        }
+      ],
+      "interactionConfig": {
+        "tooltip": {
+          "fieldsToShow": {
+            "earthquakes": [
+              {"name": "place",          "format": null},
+              {"name": "magnitude",      "format": null},
+              {"name": "mag_bin",        "format": null},
+              {"name": "depth_km",       "format": null},
+              {"name": "event_time_utc", "format": null},
+              {"name": "tsunami",        "format": null}
+            ]
+          },
+          "compareMode": false,
+          "enabled": true
+        }
+      },
+      "mapStyle": {
+        "styleType": "dark"
+      }
+    }
+  }
+}
